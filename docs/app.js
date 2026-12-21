@@ -274,7 +274,7 @@
     var prevKpis = lastKpis(pr, Number(s.SessionNo));
     return {
       description: prof.description || '',
-      reviews: c.tasks.map(function (t) { return { key: t.key, name: t.name, status: '', decision: '', reason: '', note: '', files: [] }; }),
+      reviews: c.tasks.map(function (t) { return { key: t.key, name: t.name, steps: t.steps || [], status: '', decision: '', reason: '', note: '', files: [] }; }),
       routineReviews: c.routines.map(function (t) { return { key: t.key, name: t.name, steps: t.steps || [], freq: t.freq || '', done: '', note: '', stop: false }; }),
       changed: '',
       kpis: prevKpis.map(function (k) { return { id: k.id, value: '', prev: k.value }; }),
@@ -619,29 +619,64 @@
   }
 
   /* ---------------- printing ---------------- */
+  /* ورقة الجلسة على شكل «خطتك لحد الجلسة الجاية» */
+  var DAYS = ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'];
+  var AR_DIG = function (n) { return String(n).replace(/\d/g, function (x) { return '٠١٢٣٤٥٦٧٨٩'[x]; }); };
+  function sheetHead() {
+    return '<div class="sh-head"><img class="a" src="img/athar-logo.png" alt="athar">' +
+      '<div class="mid"><h1 class="ttl">خطتك لحد الجلسة الجاية</h1><div class="sub">برنامج جذور النمو · تدريب أصحاب المشاريع</div></div>' +
+      '<img class="s" src="img/stc-logo.png" alt="Save the Children"></div>';
+  }
+  function sheetFields(proj, mentor, no) {
+    return '<div class="fields"><label>اسم المشروع<span class="fld w">' + esc(proj || '') + '</span></label>' +
+      '<label>المنتور<span class="fld m">' + esc(mentor || '') + '</span></label>' +
+      '<label>رقم الجلسة<span class="fld n">' + (no ? AR_DIG(no) : '') + '</span></label></div>';
+  }
+  function cb(big) { return '<span class="cb' + (big ? ' big' : '') + '"></span>'; }
+  function tasksTable(list, minRows) {
+    var rows = list.slice();
+    while (rows.length < minRows) rows.push(null);
+    return '<div class="seclbl"><span class="tag">المهام</span><span class="tip">علّم ✓ في المربع الكبير لما المهمة تخلص، وفي الصغير لما تخلص كل خطوة.</span></div>' +
+      '<table class="plan"><colgroup><col style="width:9%"><col style="width:5%"><col style="width:28%"><col style="width:36%"><col style="width:22%"></colgroup>' +
+      '<tr><th>خلصت</th><th>#</th><th>المهمة</th><th>الخطوات</th><th>الدليل</th></tr>' +
+      rows.map(function (t, i) {
+        var steps = t && t.steps && t.steps.length ? t.steps : (t ? [] : ['', '', '', '']);
+        if (t && !steps.length) steps = [''];
+        return '<tr><td class="c">' + cb(true) + '</td><td class="c num">' + AR_DIG(i + 1) + '</td>' +
+          '<td class="tn">' + (t ? esc(t.name) : '') + '</td>' +
+          '<td class="st">' + steps.map(function (x) { return '<div>' + cb() + '<span>' + esc(x) + '</span></div>'; }).join('') + '</td>' +
+          '<td class="ev">' + (t ? esc(t.evidence || '') : '') + '</td></tr>';
+      }).join('') + '</table>';
+  }
+  function routinesTable(list, minRows) {
+    var rows = list.slice();
+    while (rows.length < minRows) rows.push(null);
+    return '<div class="seclbl"><span class="tag">الروتينات</span><span class="tip">علّم ✓ في كل يوم تعمل فيه الروتين.</span></div>' +
+      '<table class="plan rt"><colgroup><col style="width:38%"><col style="width:16%">' + DAYS.map(function () { return '<col>'; }).join('') + '</colgroup>' +
+      '<tr><th>الروتين</th><th>التكرار</th>' + DAYS.map(function (x) { return '<th class="d">' + x + '</th>'; }).join('') + '</tr>' +
+      rows.map(function (r) {
+        return '<tr><td class="tn">' + (r ? esc(r.name) + (r.steps && r.steps.length ? '<div class="rs">' + r.steps.map(esc).join(' · ') + '</div>' : '') : '') + '</td>' +
+          '<td class="c">' + (r ? esc(r.freq || '') : '') + '</td>' + DAYS.map(function () { return '<td class="c">' + cb() + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table>';
+  }
   function sheetHtml(s, p) {
     var d = s.Data || {};
-    var c = { tasks: d.reviews || [] };
-    var area = (S.data.lib.areas.filter(function (a) { return a.id === d.area; })[0] || {}).name || '';
-    var prob = (S.data.lib.problems.filter(function (x) { return x.id === d.problem; })[0] || {}).name || '';
-    function items(list) {
-      return list.length ? '<ol>' + list.map(function (t) {
-        return '<li><b>' + esc(t.name) + '</b>' + (t.freq ? ' <span>(' + esc(t.freq) + ')</span>' : '') +
-          (t.steps && t.steps.length ? '<ul>' + t.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</li>';
-      }).join('') + '</ol>' : '<div class="muted">—</div>';
-    }
-    return '<div class="sheet"><div class="sh-head"><div><div class="kicker">برنامج جذور النمو · ورقة الجلسة</div><h1 class="ttl">خطة الشغل لحد الجلسة الجاية</h1></div><div class="logos"><img class="a" src="img/athar-logo.png" alt="athar"><img class="s" src="img/stc-logo.png" alt="Save the Children"></div></div>' +
-      '<div class="meta"><div><b>صاحب المشروع:</b> ' + esc(p.OwnerName) + '</div><div><b>الكود:</b> ' + esc(p.ProjectID) + '</div><div><b>الجلسة:</b> ' + esc(s.SessionNo) + '</div>' +
-      '<div><b>المشروع:</b> ' + esc(p.ProjectName || p.ProjectType || '') + '</div><div><b>المنتور:</b> ' + esc(mentorName(s.MentorID)) + '</div><div><b>الدورة:</b> ' + esc(p.Round || '') + '</div></div>' +
-      (c.tasks.length ? '<h4>متابعة مهام الجلسة السابقة</h4><table><tr><th>المهمة</th><th>الحالة</th><th>القرار</th></tr>' + c.tasks.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.decision) + '</td></tr>'; }).join('') + '</table>' : '') +
-      (prob ? '<h4>المشكلة اللي هنشتغل عليها</h4><div>' + esc(area) + ' — ' + esc(prob) + (d.problemNote ? '<br>' + esc(d.problemNote) : '') + '</div>' : '') +
-      '<h4>المهام المطلوبة وخطوات التنفيذ</h4>' + items((d.newTasks || []).concat(c.tasks.filter(function (r) {
-        return r.status && r.status !== 'مكتملة' && ['تم الإنجاز', 'إلغاء لعدم الملاءمة', 'إيقاف مؤقت'].indexOf(r.decision) < 0;
-      }).map(function (r) { return { name: r.name + ' (مستمرة من الجلسة السابقة)' }; }))) +
-      '<h4>الروتينات</h4>' + items((d.newRoutines || []).concat((d.routineReviews || []).filter(function (r) { return !r.stop; }).map(function (r) { return { name: r.name + ' (مستمر)', steps: r.steps, freq: r.freq }; }))) +
-      ((d.kpis || []).filter(function (k) { return k.value !== ''; }).length ? '<h4>أرقام المشروع</h4><table>' + d.kpis.filter(function (k) { return k.value !== ''; }).map(function (k) { var K = kpi(k.id) || { name: k.id, unit: '' }; return '<tr><td>' + esc(K.name) + '</td><td>' + esc(k.value) + ' ' + esc(K.unit) + '</td></tr>'; }).join('') + '</table>' : '') +
-      (d.opinion ? '<h4>رأي المنتور في المشروع</h4><div>' + esc(d.opinion) + '</div>' : '') +
-      '<div class="sign"><div>توقيع صاحب المشروع: ............................</div><div>توقيع المنتور: ............................</div></div></div>';
+    var reviews = d.reviews || [];
+    function ev(t) { var L = t.libId && S.data.lib.tasks.filter(function (x) { return x.id === t.libId; })[0]; return (L && (L.evidence || L.output)) || ''; }
+    var tasks = (d.newTasks || []).map(function (t) { return { name: t.name, steps: t.steps || [], evidence: ev(t) }; }).concat(reviews.filter(function (r) {
+      return r.status && r.status !== 'مكتملة' && ['تم الإنجاز', 'إلغاء لعدم الملاءمة', 'إيقاف مؤقت'].indexOf(r.decision) < 0;
+    }).map(function (r) { return { name: r.name + ' (مكمّلة من الجلسة اللي فاتت)', steps: r.steps || [], evidence: '' }; }));
+    var routines = (d.newRoutines || []).concat((d.routineReviews || []).filter(function (r) { return !r.stop; }));
+    var kp = (d.kpis || []).filter(function (k) { return k.value !== ''; });
+    var extra = '';
+    if (reviews.length) extra += '<div class="seclbl"><span class="tag">الجلسة اللي فاتت</span></div><table class="plan sm"><tr><th>المهمة</th><th>الحالة</th><th>القرار</th></tr>' +
+      reviews.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.decision) + '</td></tr>'; }).join('') + '</table>';
+    if (kp.length) extra += '<div class="seclbl"><span class="tag">أرقام المشروع</span></div><table class="plan sm"><tr><th>الرقم</th><th class="g">القيمة</th></tr>' +
+      kp.map(function (k) { var K = kpi(k.id) || { name: k.id, unit: '' }; return '<tr><td>' + esc(K.name) + '</td><td class="gold">' + esc(k.value) + ' ' + esc(K.unit) + '</td></tr>'; }).join('') + '</table>';
+    return '<div class="sheet">' + sheetHead() + sheetFields(p.ProjectName || p.OwnerName, mentorName(s.MentorID), s.SessionNo) +
+      tasksTable(tasks, Math.max(3, Math.min(4, tasks.length))) + routinesTable(routines, Math.max(3, routines.length)) + extra +
+      '<div class="sign"><div>توقيع صاحب المشروع: ............................</div><div>توقيع المنتور: ............................</div></div>' +
+      '<img class="deco" src="img/heart-kids.png" alt=""></div>';
   }
   function printSessions(list) {
     var html = list.map(function (x) { return sheetHtml(x.s, x.p); }).join('');
@@ -650,18 +685,8 @@
       function (el) { $('#doPrint', el).onclick = function () { $('#print').innerHTML = html; try { window.print(); } catch (e) { toast('الطباعة مش متاحة هنا', true); } }; });
   }
   function printBlank() {
-    function lines(n) { var s = '<div class="lines">'; for (var i = 0; i < n; i++) s += '<div></div>'; return s + '</div>'; }
-    $('#print').innerHTML = '<div class="sheet"><div class="sh-head"><div><div class="kicker">برنامج جذور النمو · ورقة الجلسة</div><h1 class="ttl">خطة الشغل لحد الجلسة الجاية</h1></div><div class="logos"><img class="a" src="img/athar-logo.png" alt="athar"><img class="s" src="img/stc-logo.png" alt="Save the Children"></div></div>' +
-      '<div class="meta"><div><b>صاحب المشروع:</b> ................</div><div><b>الكود:</b> ..........</div><div><b>الجلسة:</b> ....</div><div><b>المشروع:</b> ................</div><div><b>المنتور:</b> ................</div><div><b>الدورة:</b> ......</div></div>' +
-      '<h4>وصف المشروع</h4>' + lines(2) +
-      '<h4>متابعة مهام الجلسة السابقة</h4><table><tr><th style="width:50%">المهمة</th><th>مكتملة / جزئيًا / لم تبدأ / متعثرة</th><th>القرار</th></tr>' + '<tr><td>&nbsp;</td><td></td><td></td></tr>'.repeat(4) + '</table>' +
-      '<h4>ما الذي تغيّر منذ الجلسة السابقة؟</h4>' + lines(2) +
-      '<h4>أرقام المشروع</h4><table><tr><th>الرقم</th><th>القيمة</th><th>الرقم</th><th>القيمة</th></tr>' + '<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>'.repeat(3) + '</table>' +
-      '<h4>المشكلة اللي هنشتغل عليها</h4>' + lines(1) +
-      '<h4>المهام المطلوبة وخطوات التنفيذ</h4>' + lines(7) +
-      '<h4>الروتينات</h4>' + lines(3) +
-      '<h4>رأي المنتور في المشروع</h4>' + lines(2) +
-      '<div class="sign"><div>توقيع صاحب المشروع: ............................</div><div>توقيع المنتور: ............................</div></div></div>';
+    $('#print').innerHTML = '<div class="sheet">' + sheetHead() + sheetFields('', '', '') + tasksTable([], 4) + routinesTable([], 5) +
+      '<img class="deco" src="img/heart-kids.png" alt=""></div>';
     var html = $('#print').innerHTML;
     modal('نموذج فارغ للطباعة', '<div class="row" style="margin-bottom:8px"><button class="btn primary" id="doPrint">' + ICON.print + 'طباعة</button></div><div style="border:1px solid var(--line);padding:12px;max-height:70vh;overflow:auto">' + html + '</div>',
       function (el) { $('#doPrint', el).onclick = function () { $('#print').innerHTML = html; try { window.print(); } catch (e) { toast('الطباعة مش متاحة هنا', true); } }; });
