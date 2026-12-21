@@ -112,11 +112,10 @@
     var app = $('#app');
     var last = JSON.parse(localStorage.getItem(LS.last) || '{}');
     if (!role) {
-      app.innerHTML = '<div class="hero" role="img" aria-label="مشروع جذور النمو"></div>' +
-        '<div class="login card"><div class="brandbar" style="padding:0 0 10px"><div><div class="title">متابعة المنتورينج</div><div class="sub">' + esc(CFG.PROGRAM_NAME || '') + '</div></div></div>' +
+      app.innerHTML = '<div class="login card"><div class="lhead"><div><div class="kicker">برنامج جذور النمو · متابعة المنتورينج</div><h1>أهلاً بيك</h1><div class="small muted">' + esc(CFG.PROGRAM_NAME || '') + '</div></div><div class="logos"><img class="a" src="img/athar-logo.png" alt="athar"><img class="s" src="img/stc-logo.png" alt="Save the Children"></div></div><div class="body">' +
         (DEMO ? '<div class="banner">نسخة تجريبية: البيانات بتتحفظ في المتصفح ده بس. كلمة سر الوضع المتقدم: <b>demo</b></div>' : '') +
         '<h2>إنت داخل بصفتك إيه؟</h2><div class="rolepick"><button data-role="mentor">موجّه<br><span class="small muted">Mentor</span></button><button data-role="coach">مدرّب<br><span class="small muted">Coach</span></button></div>' +
-        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="toAdv">الدخول على الوضع المتقدم</button></div></div>';
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="toAdv">الدخول على الوضع المتقدم</button></div></div><img class="deco" src="img/heart-kids.png" alt=""></div>';
       $$('[data-role]', app).forEach(function (b) { b.onclick = function () { renderLogin(b.dataset.role); }; });
       $('#toAdv', app).onclick = function () { enterAdvanced(true); };
       return;
@@ -631,7 +630,7 @@
           (t.steps && t.steps.length ? '<ul>' + t.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</li>';
       }).join('') + '</ol>' : '<div class="muted">—</div>';
     }
-    return '<div class="sheet"><div class="sh-head"><img class="logo" src="img/athar-logo-dark.png" alt="athar"><span class="ttl">ورقة الجلسة — خطة العمل حتى الجلسة القادمة</span></div>' +
+    return '<div class="sheet"><div class="sh-head"><div><div class="kicker">برنامج جذور النمو · ورقة الجلسة</div><h1 class="ttl">خطة الشغل لحد الجلسة الجاية</h1></div><div class="logos"><img class="a" src="img/athar-logo.png" alt="athar"><img class="s" src="img/stc-logo.png" alt="Save the Children"></div></div>' +
       '<div class="meta"><div><b>صاحب المشروع:</b> ' + esc(p.OwnerName) + '</div><div><b>الكود:</b> ' + esc(p.ProjectID) + '</div><div><b>الجلسة:</b> ' + esc(s.SessionNo) + '</div>' +
       '<div><b>المشروع:</b> ' + esc(p.ProjectName || p.ProjectType || '') + '</div><div><b>المنتور:</b> ' + esc(mentorName(s.MentorID)) + '</div><div><b>الدورة:</b> ' + esc(p.Round || '') + '</div></div>' +
       (c.tasks.length ? '<h4>متابعة مهام الجلسة السابقة</h4><table><tr><th>المهمة</th><th>الحالة</th><th>القرار</th></tr>' + c.tasks.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.decision) + '</td></tr>'; }).join('') + '</table>' : '') +
@@ -652,7 +651,7 @@
   }
   function printBlank() {
     function lines(n) { var s = '<div class="lines">'; for (var i = 0; i < n; i++) s += '<div></div>'; return s + '</div>'; }
-    $('#print').innerHTML = '<div class="sheet"><div class="sh-head"><img class="logo" src="img/athar-logo-dark.png" alt="athar"><span class="ttl">ورقة الجلسة — خطة العمل حتى الجلسة القادمة</span></div>' +
+    $('#print').innerHTML = '<div class="sheet"><div class="sh-head"><div><div class="kicker">برنامج جذور النمو · ورقة الجلسة</div><h1 class="ttl">خطة الشغل لحد الجلسة الجاية</h1></div><div class="logos"><img class="a" src="img/athar-logo.png" alt="athar"><img class="s" src="img/stc-logo.png" alt="Save the Children"></div></div>' +
       '<div class="meta"><div><b>صاحب المشروع:</b> ................</div><div><b>الكود:</b> ..........</div><div><b>الجلسة:</b> ....</div><div><b>المشروع:</b> ................</div><div><b>المنتور:</b> ................</div><div><b>الدورة:</b> ......</div></div>' +
       '<h4>وصف المشروع</h4>' + lines(2) +
       '<h4>متابعة مهام الجلسة السابقة</h4><table><tr><th style="width:50%">المهمة</th><th>مكتملة / جزئيًا / لم تبدأ / متعثرة</th><th>القرار</th></tr>' + '<tr><td>&nbsp;</td><td></td><td></td></tr>'.repeat(4) + '</table>' +
