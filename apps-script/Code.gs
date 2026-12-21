@@ -80,9 +80,8 @@ function ensureSchema_() {
   });
   var st = readTable_('DB_Settings');
   if (!st.some(function (r) { return r.Key === 'AdminPassHash'; })) {
-    var pw = Utilities.getUuid().slice(0, 8);
-    appendRow_('DB_Settings', { Key: 'AdminPassHash', Value: hash_(pw) });
-    PropertiesService.getScriptProperties().setProperty('INITIAL_ADMIN_PASSWORD', pw);
+    // كلمة السر الأولية للوضع المتقدم محفوظة كـ hash فقط (مش مكتوبة صريحة في الكود)
+    appendRow_('DB_Settings', { Key: 'AdminPassHash', Value: INITIAL_ADMIN_HASH });
   }
 }
 
@@ -152,6 +151,8 @@ function findBy_(name, key, val) {
 }
 
 function now_() { return Utilities.formatDate(new Date(), 'Africa/Cairo', "yyyy-MM-dd HH:mm:ss"); }
+
+var INITIAL_ADMIN_HASH = '1fa0c9702f3455c36f88fae719d1282e24537f9829d7e3df3637e11573ca5298';
 
 function hash_(s) {
   var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'r4g:' + String(s), Utilities.Charset.UTF_8);
@@ -574,5 +575,5 @@ function refreshLogSheet_() {
 function setup() {
   ensureSchema_();
   refreshLogSheet_();
-  Logger.log('Ready. Advanced-mode password: ' + PropertiesService.getScriptProperties().getProperty('INITIAL_ADMIN_PASSWORD') + ' (change it from the site).');
+  Logger.log('Ready. Advanced-mode password is the one agreed with the program team (change it from the site if needed).');
 }
